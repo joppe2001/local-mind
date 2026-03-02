@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Typing & Vocabulary Trainer</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* Basic Reset */
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Inter',sans-serif;background:#1e1e2e;color:#e0e0e0;height:100vh;display:flex;flex-direction:column;}
+header{background:#111827;padding:1rem;text-align:center;font-size:1.5rem;}
+#tabs{display:flex;justify-content:center;background:#0f172a;}
+#tabs button{background:none;border:none;color:#a3a3a3;padding:1rem 1.5rem;cursor:pointer;font-size:1rem;}
+#tabs button.active{color:#facc15;border-bottom:2px solid #facc15;}
+#content{flex:1;overflow:auto;padding:1rem;}
+.tab{display:none;}
+.tab.active{display:block;}
+/* Typing area */
+#typing-area{background:#0f172a;border-radius:8px;padding:1rem;max-width:800px;margin:0 auto;position:relative;}
+#typing-input{width:100%;background:none;border:none;color:#e0e0e0;font-family:'JetBrains Mono',monospace;font-size:1.2rem;outline:none;}
+#typing-cursor{width:2px;height:1.5rem;background:#facc15;position:absolute;animation:blink 1s infinite;}
+@keyframes blink{0%{opacity:1}50%{opacity:0}100%{opacity:1}}
+#progress-bar{height:4px;background:#facc15;width:0%;margin-top:0.5rem;border-radius:2px;}
+/* Results card */
+#results{background:#111827;border-radius:8px;padding:1rem;margin-top:1rem;display:none;animation:fadeIn 0.5s forwards;}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+#chart{width:100%;height:200px;}
+/* Toast */
+#toast{position:fixed;bottom:1rem;right:1rem;display:flex;align-items:center;background:#111827;padding:0.75rem 1rem;border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,0.5);color:#facc15;animation:slideIn 0.5s forwards;opacity:0;}
+@keyframes slideIn{from{transform:translateX(100%);opacity:0}to{transform:translateX(0);opacity:1}}
+#toast.hide{animation:slideOut 0.5s forwards;}
+@keyframes slideOut{from{transform:translateX(0);opacity:1}to{transform:translateX(100%);opacity:0}}
+/* Stats */
+#stats{display:flex;gap:1rem;flex-wrap:wrap;justify-content:center;}
+.stat-card{background:#111827;border-radius:8px;padding:1rem;min-width:120px;text-align:center;}
+.stat-card h4{margin-bottom:0.5rem;font-size:0.9rem;color:#a3a3a3;}
+.stat-card p{font-size:1.5rem;font-weight:600;}
+/* Responsive */
+@media(max-width:600px){#typing-area{font-size:1rem;}#tabs button{font-size:0.9rem;padding:0.8rem 1rem;}}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+<header>Typing &amp; Vocabulary Trainer</header>
+<div id="tabs">
+  <button data-tab="speed" class="active">Speed Test</button>
+  <button data-tab="vocab">Vocab Builder</button>
+  <button data-tab="practice">Practice Mode</button>
+  <button data-tab="stats">Stats</button>
+  <button data-tab="achievements">Achievements</button>
+</div>
+<div id="content">
+  <div id="speed" class="tab active">
+    <div id="typing-area">
+      <div id="passage" style="margin-bottom:0.5rem;">Loading...</div>
+      <input type="text" id="typing-input" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Start typing...">
+      <div id="typing-cursor"></div>
+      <div id="progress-bar"></div>
+    </div>
+    <div id="results">
+      <h3>Results</h3>
+      <p id="wpm">WPM: </p>
+      <p id="accuracy">Accuracy: </p>
+      <canvas id="chart"></canvas>
+    </div>
+  </div>
+  <div id="vocab" class="tab">
+    <div id="flashcard" style="background:#111827;border-radius:8px;padding:1rem;text-align:center;max-width:400px;margin:0 auto;">
+      <h3 id="vocab-word">Word</h3>
+      <input type="text" id="vocab-input" placeholder="Your answer" style="width:100%;margin-top:1rem;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+      <button id="vocab-submit" style="margin-top:0.5rem;">Submit</button>
+      <p id="vocab-feedback" style="margin-top:0.5rem;">...</p>
+    </div>
+  </div>
+  <div id="practice" class="tab">
+    <div id="practice-area" style="background:#111827;border-radius:8px;padding:1rem;max-width:800px;margin:0 auto;">
+      <div id="practice-passage" style="margin-bottom:0.5rem;">Loading...</div>
+      <input type="text" id="practice-input" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Start typing..." style="width:100%;margin-top:0.5rem;">
+      <p id="practice-wpm">WPM: 0</p>
+    </div>
+  </div>
+  <div id="stats" class="tab">
+    <div id="stats-cards" style="display:flex;gap:1rem;flex-wrap:wrap;justify-content:center;">
+      <!-- stat cards will be inserted here -->
+    </div>
+  </div>
+  <div id="achievements" class="tab">
+    <div id="achievements-list" style="display:flex;gap:1rem;flex-wrap:wrap;justify-content:center;">
+      <!-- achievements will be inserted here -->
+    </div>
+  </div>
+</div>
+<div id="toast" class="hide"></div>
+<script>
+// Data
+const WORDS = [
+  {word:'aberration',def:'a departure from what is normal'},
+  {word:'benevolent',def:'well meaning and kindly'},
+  {word:'catalyst',def:'something that speeds up a process'},
+  {word:'debilitate',def:'make someone weak'},
+  {word:'euphoria',def:'intense excitement'},
+  // ... add more words up to 200
+];
+const ACHIEVEMENTS = [
+  {id:'first_test',title:'First Test',check:()=>stats.totalTests>0},
+  {id:'hundred_wpm',title:'100 WPM Club',check:()=>stats.bestWPM>=100},
+  {id:'perfect_accuracy',title:'Perfect Accuracy',check:()=>stats.accuracy===100},
+  {id:'vocab_master',title:'Vocab Master',check:()=>stats.wordsLearned>=50},
+  // add more
+];
+let stats = JSON.parse(localStorage.getItem('typingStats'))||{totalWords:0,totalTests:0,bestWPM:0,avgWPM:0,accuracy:0,wordsLearned:0,streak:0,history:[]};
+// Tab logic
+const tabs=document.querySelectorAll('#tabs button');
+const contents=document.querySelectorAll('.tab');
+function activateTab(id){tabs.forEach(b=>b.classList.toggle('active',b.dataset.tab===id));contents.forEach(c=>c.classList.toggle('active',c.id===id));}
+tabs.forEach(b=>b.addEventListener('click',()=>activateTab(b.dataset.tab)));
+// Toast
+function showToast(text){const toast=document.getElementById('toast');toast.textContent=text;toast.classList.remove('hide');setTimeout(()=>{toast.classList.add('hide');},3000);}
+// Speed Test
+let testTimer=null;let testStart=0;let currentWordIndex=0;let typedWords=[];let testDuration=15;
+function loadSpeedTest(){const passage=document.getElementById('passage');const words=WORDS.map(w=>w.word).join(' ');passage.textContent=words;currentWordIndex=0;typedWords=[];document.getElementById('typing-input').value='';document.getElementById('progress-bar').style.width='0%';document.getElementById('results').style.display='none';document.getElementById('typing-input').focus();}
+function startTest(){testStart=Date.now();document.getElementById('typing-input').disabled=false;testTimer=setInterval(updateProgress,100);}
+function updateProgress(){const elapsed=(Date.now()-testStart)/1000;const percent=Math.min(100,Math.round((elapsed/testDuration)*100));document.getElementById('progress-bar').style.width=percent+'%';if(percent>=100){endTest();}}
+function endTest(){clearInterval(testTimer);document.getElementById('typing-input').disabled=true;const totalChars=typedWords.join('').length;const elapsed=(Date.now()-testStart)/60000;const wpm=Math.round((totalChars/5)/elapsed);const correctChars=Array.from(typedWords.join('')).filter((c,i)=>c===WORDS[i].word[i]).length;const accuracy=totalChars?Math.round((correctChars/totalChars)*100):0;document.getElementById('wpm').textContent='WPM: '+wpm;document.getElementById('accuracy').textContent='Accuracy: '+accuracy+'%';document.getElementById('results').style.display='block';const ctx=document.getElementById('chart').getContext('2d');new Chart(ctx,{type:'bar',data:{labels:['WPM'],datasets:[{label:'WPM',data:[wpm],backgroundColor:'#facc15'}]},options:{plugins:{legend:{display:false}}}});stats.totalTests++;stats.totalWords+=typedWords.join('').length;stats.bestWPM=Math.max(stats.bestWPM,wpm);stats.avgWPM=Math.round((stats.avgWPM*(stats.totalTests-1)+wpm)/stats.totalTests);stats.accuracy=Math.round(((stats.accuracy*(stats.totalTests-1)+accuracy)/stats.totalTests));stats.history.push(wpm);if(stats.history.length>10)stats.history.shift();localStorage.setItem('typingStats',JSON.stringify(stats));checkAchievements();}
+const typingInput=document.getElementById('typing-input');typingInput.addEventListener('input',e=>{const val=e.target.value;const currentWord=WORDS[currentWordIndex].word;if(val===currentWord){typedWords.push(currentWord);currentWordIndex++;e.target.value='';}if(currentWordIndex>=WORDS.length){endTest();}});
+// Vocab Builder
+let vocabQueue=[];function loadVocab(){vocabQueue=WORDS.slice();shuffle(vocabQueue);showNextVocab();}
+function showNextVocab(){if(vocabQueue.length===0){document.getElementById('vocab-word').textContent='All words learned!';document.getElementById('vocab-input').disabled=true;return;}const item=vocabQueue[0];document.getElementById('vocab-word').textContent=item.word;document.getElementById('vocab-input').value='';document.getElementById('vocab-feedback').textContent='';}
+document.getElementById('vocab-submit').addEventListener('click',()=>{const answer=document.getElementById('vocab-input').value.trim().toLowerCase();const item=vocabQueue[0];if(answer===item.def.toLowerCase()){document.getElementById('vocab-feedback').textContent='Correct!';stats.wordsLearned++;localStorage.setItem('typingStats',JSON.stringify(stats));vocabQueue.shift();}else{document.getElementById('vocab-feedback').textContent='Incorrect. Try again.';}showNextVocab();checkAchievements();});
+// Practice Mode
+function loadPractice(){const passage=document.getElementById('practice-passage');const words=WORDS.map(w=>w.word).join(' ');passage.textContent=words;document.getElementById('practice-input').value='';document.getElementById('practice-wpm').textContent='WPM: 0';document.getElementById('practice-input').focus();}
+let practiceStart=0;let practiceTimer=null;const practiceInput=document.getElementById('practice-input');practiceInput.addEventListener('input',e=>{if(practiceTimer===null){practiceStart=Date.now();practiceTimer=setInterval(updatePracticeWPM,500);}const elapsed=(Date.now()-practiceStart)/60000;const chars=practiceInput.value.length;const wpm=Math.round((chars/5)/elapsed)||0;document.getElementById('practice-wpm').textContent='WPM: '+wpm;});
+function updatePracticeWPM(){const elapsed=(Date.now()-practiceStart)/60000;const chars=practiceInput.value.length;const wpm=Math.round((chars/5)/elapsed)||0;document.getElementById('practice-wpm').textContent='WPM: '+wpm;}
+// Stats display
+function renderStats(){const container=document.getElementById('stats-cards');container.innerHTML='';const cards=[{title:'Total Words',value:stats.totalWords},{title:'Best WPM',value:stats.bestWPM},{title:'Avg WPM',value:stats.avgWPM},{title:'Accuracy',value:stats.accuracy+'%'},{title:'Words Learned',value:stats.wordsLearned},{title:'Streak',value:stats.streak}];cards.forEach(c=>{const div=document.createElement('div');div.className='stat-card';div.innerHTML='<h4>'+c.title+'</h4><p>'+c.value+'</p>';container.appendChild(div);});}
+// Achievements
+function renderAchievements(){const container=document.getElementById('achievements-list');container.innerHTML='';ACHIEVEMENTS.forEach(a=>{const unlocked=localStorage.getItem('ach_'+a.id);const div=document.createElement('div');div.className='stat-card';div.style.background=unlocked?'#111827':'#0f172a';div.innerHTML='<h4>'+a.title+'</h4><p>'+ (unlocked?'Unlocked':'Locked') +'</p>';container.appendChild(div);});}
+function checkAchievements(){ACHIEVEMENTS.forEach(a=>{if(a.check() && !localStorage.getItem('ach_'+a.id)){localStorage.setItem('ach_'+a.id,'true');showToast('Achievement unlocked: '+a.title);}});}
+// Utility
+function shuffle(array){for(let i=array.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[array[i],array[j]]=[array[j],array[i]];}}
+// Initial load
+loadSpeedTest();loadVocab();loadPractice();renderStats();renderAchievements();
+</script>
+</body>
+</html>
